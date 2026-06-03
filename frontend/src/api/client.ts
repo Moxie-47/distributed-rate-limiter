@@ -1,7 +1,12 @@
 import axios from 'axios';
 
-const demoApi      = axios.create({ baseURL: '/api' });
-const rateLimiterApi = axios.create({ baseURL: '/ratelimit' });
+// In local dev: env vars are empty → Vite proxy handles routing (vite.config.ts)
+// In production: point to deployed Railway URLs via VITE_* env vars
+const DEMO_API_BASE        = import.meta.env.VITE_DEMO_API_URL        || '';
+const RATE_LIMITER_BASE    = import.meta.env.VITE_RATE_LIMITER_URL     || '';
+
+const demoApi        = axios.create({ baseURL: `${DEMO_API_BASE}/api` });
+const rateLimiterApi = axios.create({ baseURL: `${RATE_LIMITER_BASE}/api/v1/ratelimit` });
 
 export interface FireResult {
     clientId: string;

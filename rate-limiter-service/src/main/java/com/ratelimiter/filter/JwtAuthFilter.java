@@ -65,8 +65,10 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        String path = request.getRequestURI();
-        // Skip JWT check for health/prometheus endpoints
-        return path.startsWith("/actuator");
+        String path   = request.getRequestURI();
+        String method = request.getMethod();
+        return path.startsWith("/actuator")
+            || method.equalsIgnoreCase("OPTIONS")                                          // CORS preflight
+            || (method.equalsIgnoreCase("GET") && path.equals("/api/v1/ratelimit/rules")); // public rules read
     }
 }
