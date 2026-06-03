@@ -1,0 +1,10 @@
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: rate-limiter-service
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ['rate-limiter-service:8080']
+        labels:
+          service: rate-limiter-service

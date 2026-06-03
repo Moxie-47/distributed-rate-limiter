@@ -1,0 +1,80 @@
+services:
+
+  # Core rate limiter microservice (Spring Boot)
+  rate-limiter-service:
+    build: ./rate-limiter-service
+    ports:
+      - "8082:8080"   # REST  (8080 used by kafka-ui)
+      - "9095:9090"   # gRPC  (9090 used by orderflow-prometheus)
+    environment:
+      REDIS_HOST: redis
+      JWT_SECRET: change-this-in-production-min-32-chars
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 90s
+
+  # Demo API — shows rate limiting in a real service context
+  demo-api:
+    build: ./demo-api
+    ports:
+      - "3003:3000"
+    environment:
+      RATE_LIMITER_URL: http://rate-limiter-service:8080
+      JWT_SECRET: change-this-in-production-min-32-chars
+    depends_on:
+      rate-limiter-service:
+        condition: service_healthy
+
+  # React dashboard
+  frontend:
+    build: ./frontend
+    ports:
+      - "5174:80"
+    depends_on:
+      - demo-api
+      - rate-limiter-service
+
+  # Redis — sliding window store
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    command: redis-server --save "" --appendonly no
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # Prometheus — metrics collection
+  prometheus:
+    image: prom/prometheus:v2.51.2
+    ports:
+      - "9091:9090"
+    volumes:
+      - ./infra/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=1h
+
+  # Grafana — dashboards
+  grafana:
+    image: grafana/grafana:10.4.2
+    ports:
+      - "3002:3000"   # 3001 used by orderflow-grafana
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    volumes:
+      - ./infra/grafana/datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml:ro
+      - ./infra/grafana/dashboards.yml:/etc/grafana/provisioning/dashboards/dashboards.yml:ro
+      - ./infra/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus

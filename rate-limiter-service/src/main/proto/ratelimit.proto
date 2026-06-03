@@ -1,0 +1,36 @@
+syntax = "proto3";
+
+package ratelimiter;
+
+option java_package = "com.ratelimiter.grpc.proto";
+option java_outer_classname = "RateLimiterProto";
+option java_multiple_files = true;
+
+service RateLimiterService {
+  rpc CheckRateLimit(RateLimitRequest) returns (RateLimitResponse);
+  rpc GetStats(StatsRequest) returns (StatsResponse);
+}
+
+message RateLimitRequest {
+  string client_id = 1;
+  string endpoint  = 2;
+}
+
+message RateLimitResponse {
+  bool   allowed   = 1;
+  int32  remaining = 2;
+  int32  limit     = 3;
+  int64  reset_at  = 4; // epoch millis
+  int64  retry_after_ms = 5; // only set when blocked
+}
+
+message StatsRequest {
+  string client_id = 1;
+}
+
+message StatsResponse {
+  string client_id      = 1;
+  int32  total_requests = 2;
+  int32  blocked        = 3;
+  int32  allowed        = 4;
+}

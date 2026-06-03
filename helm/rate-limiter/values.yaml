@@ -1,0 +1,33 @@
+replicaCount: 2
+
+image:
+  repository: rate-limiter-service
+  tag: "1.0.0"
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  restPort: 8080
+  grpcPort: 9090
+
+redis:
+  host: redis-service
+  port: 6379
+  password: ""
+
+jwt:
+  secret: "change-this-in-production-min-32-chars"
+
+resources:
+  requests:
+    cpu: 200m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 70
